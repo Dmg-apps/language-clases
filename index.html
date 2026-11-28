@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qGftvPsCk3Cu7HIj3WGAtWC2IfvjvGTGWE+wNp0be84=' 'sha256-orX2nxYg9ijbUgy05XxR7AVIrW1u0sGvOrtVKjXSU1c=' 'sha256-rssQZOE1WgZ22gSR13+UyMFIi0JSVzrEkAKt9Kfu+oA=' 'sha256-SYmHrpyvXzy8TXknVwVB30hxKARM5OWOXzgMQieQYm4=' 'sha256-TTEO9/CIMH1rZf5cm6qL/btujftETASMZAr4m++URFI='; style-src 'unsafe-inline'; img-src 'self' data:; media-src data: blob:; font-src 'none'; connect-src https://kslnlfmzlgyqkbrqrhdg.supabase.co wss://kslnlfmzlgyqkbrqrhdg.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'none'; worker-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qGftvPsCk3Cu7HIj3WGAtWC2IfvjvGTGWE+wNp0be84=' 'sha256-orX2nxYg9ijbUgy05XxR7AVIrW1u0sGvOrtVKjXSU1c=' 'sha256-rssQZOE1WgZ22gSR13+UyMFIi0JSVzrEkAKt9Kfu+oA=' 'sha256-ShuDC+DCPmm1S/ixuhQ3N+wkhYee7fij1aBcsVVNBHs=' 'sha256-TTEO9/CIMH1rZf5cm6qL/btujftETASMZAr4m++URFI='; style-src 'unsafe-inline'; img-src 'self' data:; media-src data: blob:; font-src 'none'; connect-src https://kslnlfmzlgyqkbrqrhdg.supabase.co wss://kslnlfmzlgyqkbrqrhdg.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'none'; worker-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f5f7">
@@ -23915,14 +23915,14 @@ const EXF = ["goethe", "telc", "osd", "dtz"];
 function examsFor(level) {
   const E = D.exams; if (!E) return [];
   const out = [];
-  Object.keys(E.formats).forEach(f => Object.keys(E.formats[f].levels).forEach(L => { if (!level || L === level || (L === "A2–B1" && (level === "A2" || level === "B1"))) out.push({ f, L, name: E.formats[f].name }); }));
+  Object.keys(E.formats).forEach(f => Object.keys(E.formats[f].levels).forEach(L => { const F = E.formats[f]; if (!level || L === level || (L === "A2–B1" && (level === "A2" || level === "B1")) || (F.for && F.for[L] && F.for[L].includes(level))) out.push({ f, L, name: E.formats[f].name }); }));
   return out;
 }
 function examCards(level, compact) {
   const list = examsFor(level), E = D.exams;
   if (!list.length) return "";
   return `<div class="excards">${list.map(x => { const parts = E.formats[x.f].levels[x.L], min = parts.reduce((a, p) => a + p[2], 0);
-    return `<button class="excard ex-${x.f}" data-exam="${x.f}" data-lv="${x.L}"><small>${esc(x.name)}</small><b>${x.L}</b><span>${parts.map(p => E.skills[p[0]]).join(" · ")}</span><em>${icon("timer", 13)} ${min} min</em></button>`; }).join("")}</div>`;
+    return `<button class="excard ex-${x.f}" data-exam="${x.f}" data-lv="${x.L}"><small>${esc(x.name)}</small><b>${esc((E.formats[x.f].levelNames || {})[x.L] || lvName(x.L))}</b><span>${parts.map(p => E.skills[p[0]]).join(" · ")}</span><em>${icon("timer", 13)} ${min} min</em></button>`; }).join("")}</div>`;
 }
 let EX = null;
 function buildExam(f, L) {
@@ -23988,7 +23988,7 @@ function exDraw() {
   const el = $("#exam"); if (!el || !EX) return;
   const P = EX.parts[EX.si], t = P.tasks[EX.ti], last = EX.ti === P.tasks.length - 1, checked = !!EX.done[EX.si];
   const allDone = EX.parts.every((_, i) => EX.done[i]);
-  el.innerHTML = `<header class="exbar"><div><b>${esc(EX.name)} ${EX.L}</b><small>Simulacro con tareas originales</small></div>
+  el.innerHTML = `<header class="exbar"><div><b>${esc(EX.name)} ${esc((D.exams.formats[EX.f].levelNames || {})[EX.L] || lvName(EX.L))}</b><small>Simulacro con tareas originales</small></div>
     <nav>${EX.parts.map((p, i) => `<button class="${i === EX.si && !EX.result ? "on" : ""} ${EX.done[i] ? "ok" : ""}" data-x="part" data-i="${i}">${EX.done[i] ? icon("check", 13) + " " : ""}${esc(p.name)}</button>`).join("")}${allDone ? `<button class="${EX.result ? "on" : ""}" data-x="result">Resultado</button>` : ""}</nav>
     <span class="extime">${EX.result ? "" : `${icon("timer", 15)} <span id="exTime">${fmtT(EX.left[EX.si])}</span>`}</span><button class="ibtn" data-x="close" title="Salir">${icon("x")}</button></header>
     <main class="exbody">${EX.result ? exResultHTML() : `${checked ? `<div class="exscore">${esc(P.name)}: ${partScore(EX.si).p}% (${partScore(EX.si).s}/${partScore(EX.si).n})${P.tasks.some(x => x.type === "write" || x.type === "speak") ? " · marca tu autoevaluación para completar la nota" : ""}</div>` : ""}
@@ -24003,7 +24003,7 @@ function exResultHTML() {
   return `<div class="exresult"><div class="ringbig" style="--v:${tot}" data-t="${tot}%"></div><h2>${pass ? "¡Aprobarías! " + L10N.pass : "Todavía no: sigue practicando"}</h2>
     <p>En los exámenes oficiales hay que llegar normalmente al 60 % en cada parte.</p>
     <div class="group">${rows.map(r => `<div class="row"><span class="lab"><b>${esc(r.p.name)}</b><small>${r.sc.s} de ${r.sc.n} puntos</small></span><span class="pill" style="color:${r.sc.p >= 60 ? "#1f8a3e" : "var(--red)"}">${r.sc.p}%</span></div>`).join("")}</div>
-    <p class="exsrc">Las partes de Schreiben y Sprechen se puntúan con tu autoevaluación: tu docente puede revisarlas contigo.</p>
+    <p class="exsrc">Las partes de escritura y expresión oral se puntúan con tu autoevaluación: tu docente puede revisarlas contigo.</p>
     <button class="btn lg pri" data-x="close">Salir</button></div>`;
 }
 function exCheck() {
