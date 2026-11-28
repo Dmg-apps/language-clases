@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qGftvPsCk3Cu7HIj3WGAtWC2IfvjvGTGWE+wNp0be84=' 'sha256-orX2nxYg9ijbUgy05XxR7AVIrW1u0sGvOrtVKjXSU1c=' 'sha256-rssQZOE1WgZ22gSR13+UyMFIi0JSVzrEkAKt9Kfu+oA=' 'sha256-+rSGIT0WAgAlbykVUGYKfwTeOpnRgqngXFjZVMuwiws=' 'sha256-TTEO9/CIMH1rZf5cm6qL/btujftETASMZAr4m++URFI='; style-src 'unsafe-inline'; img-src 'self' data:; media-src data: blob:; font-src 'none'; connect-src https://kslnlfmzlgyqkbrqrhdg.supabase.co wss://kslnlfmzlgyqkbrqrhdg.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'none'; worker-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qGftvPsCk3Cu7HIj3WGAtWC2IfvjvGTGWE+wNp0be84=' 'sha256-orX2nxYg9ijbUgy05XxR7AVIrW1u0sGvOrtVKjXSU1c=' 'sha256-rssQZOE1WgZ22gSR13+UyMFIi0JSVzrEkAKt9Kfu+oA=' 'sha256-SYmHrpyvXzy8TXknVwVB30hxKARM5OWOXzgMQieQYm4=' 'sha256-TTEO9/CIMH1rZf5cm6qL/btujftETASMZAr4m++URFI='; style-src 'unsafe-inline'; img-src 'self' data:; media-src data: blob:; font-src 'none'; connect-src https://kslnlfmzlgyqkbrqrhdg.supabase.co wss://kslnlfmzlgyqkbrqrhdg.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'none'; worker-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f5f7">
@@ -20767,6 +20767,7 @@ function nounPool(ctx) {
 function topicFor(ctx) { return ctx.topic && G[ctx.topic] ? ctx.topic : D.progression[ctx.level || "A1"][0]; }
 function sentencePool(ctx, max = 10) {
   const g = G[topicFor(ctx)], out = [];
+  if (LANG === "zh" && D.sentences) { const li = Math.min(LV[ctx.level || g.lvl] || 0, 4); return D.sentences.p.filter(x => x[5] === li).map(x => x[1].replace(/ [，。？！]$/, "")).filter(s => { const n = s.split(" ").length; return n >= 3 && n <= max; }).slice(0, 300); }
   g.full.forEach(s => s && out.push(s));
   D.listening.filter(x => x.type === "diktat" && x.lvl === (ctx.level || g.lvl)).forEach(x => x.text.forEach(s => out.push(s)));
   return out.filter(s => { const n = s.split(" ").length; return n >= 3 && n <= max && !/[–→]/.test(s); });
@@ -20806,7 +20807,7 @@ function gameRounds(gid, ctx, seed) {
       const g = G[topicFor(ctx)], sols = g.q.map(q => q[1].split("|")[0]);
       return shuffle(g.q.map((q, i) => ({ q, i })).filter(x => /_{3,}/.test(x.q[0]) && x.q[1].split("|")[0] !== "–"), r).slice(0, 8).map(({ q, i }) => {
         const ok = q[1].split("|")[0];
-        return { prompt: q[0], answer: q[1], opts: choiceSet(ok, sols, 3, r, q[1].split("|")), audio: g.full[i], topic: g.es };
+        return { prompt: q[0], answer: q[1], opts: choiceSet(ok, LANG === "zh" && new Set(sols).size < 4 ? sols.concat(ZH_PARTS) : sols, 3, r, q[1].split("|")), audio: g.full[i], topic: g.es };
       });
     }
     case "ordena": return shuffle(uniq(sentencePool(ctx)), r).slice(0, 6).map(s => ({ sentence: s, tiles: shuffleTiles(s.split(" "), r), audio: s }));
@@ -21644,6 +21645,7 @@ const LANG = D.lang || "de", LANG_ES = D.langName || "alemán", LOCALE = D.local
 const L10N = ({ de: { ok: "¡Richtig!", good: "¡Sehr gut!", res: ["Ausgezeichnet!", "Sehr gut!", "Gut gemacht!", "Weiter üben!"], pass: "Bestanden" },
   en: { ok: "Correct!", good: "Very good!", res: ["Excellent!", "Very good!", "Well done!", "Keep practising!"], pass: "Passed" },
   zh: { ok: "对！", good: "很好！", res: ["太棒了！", "很好！", "不错！", "继续加油！"], pass: "通过" } })[LANG];
+const ZH_PARTS = ["是", "的", "了", "过", "在", "不", "没", "吗", "呢", "很", "把", "被", "比", "得", "都", "也", "就", "才", "会", "能", "要", "想"];
 const lvName = L => (D.levelNames && D.levelNames[L]) || L;
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const LV = { A1: 0, A2: 1, B1: 2, B2: 3, C1: 4, C2: 5 };
@@ -23149,8 +23151,8 @@ function exercisesFor(k, r, n = 2) {
     shuffle(ok, r).slice(0, n).forEach(({ q, i }) => {
       const sol = q[1], first = sol.split("|")[0], blank = /_{3,}/.test(q[0]);
       const pool = qs.map(x => x[1].split("|")[0]);
-      const mc = blank && first.split(" ").length <= 2 && r() < 0.45;
-      out.push({ key: base + "#" + i, topic, kind: mc ? "mc" : "type", prompt: q[0], answer: sol, opts: mc ? choiceSet(first, pool, 3, r, sol.split("|")) : null, audio: fulls[i] });
+      const mc = blank && (LANG === "zh" || (first.split(" ").length <= 2 && r() < 0.45));
+      out.push({ key: base + "#" + i, topic, kind: mc ? "mc" : "type", prompt: q[0], answer: sol, opts: mc ? choiceSet(first, LANG === "zh" && new Set(pool).size < 4 ? pool.concat(ZH_PARTS) : pool, 3, r, sol.split("|")) : null, audio: fulls[i] });
     });
   };
   if (k.startsWith("g:")) {
@@ -23166,7 +23168,8 @@ function exercisesFor(k, r, n = 2) {
   } else if (k.startsWith("v:")) {
     const c = D.vocab.find(v => v.k === +k.slice(2));
     shuffle(c.words, r).slice(0, n + 1).forEach((w, j) => out.push(!w.a
-      ? (j % 2 ? { key: k, topic: c.es, kind: "mc", prompt: "¿Qué significa?", big: w.w, answer: w.es, opts: shuffle(uniq([w.es].concat(shuffle(c.words.filter(x => x.es !== w.es), r).slice(0, 2).map(x => x.es))), r), audio: w.w, listen: true }
+      ? (j % 2 ? { key: k, topic: c.es, kind: "mc", prompt: "¿Qué significa?", big: w.w, hint: w.py || "", answer: w.es, opts: shuffle(uniq([w.es].concat(shuffle(c.words.filter(x => x.es !== w.es), r).slice(0, 2).map(x => x.es))), r), audio: w.w, listen: true }
+        : LANG === "zh" ? { key: k, topic: c.es, kind: "mc", prompt: "¿Cómo se dice en chino?", big: w.es, answer: w.w, opts: shuffle(uniq([w.w].concat(shuffle(c.words.filter(x => x.w !== w.w), r).slice(0, 2).map(x => x.w))), r), audio: w.w, why: w.w + " · " + (w.py || "") }
         : { key: k, topic: c.es, kind: "type", prompt: "¿Cómo se dice en " + LANG_ES + "?", big: w.es, answer: w.w, audio: w.w })
       : j % 2
       ? { key: k, topic: c.es, kind: "mc", prompt: "¿der, die o das?", big: w.w, answer: w.a, opts: ["der", "die", "das"], art: true, audio: w.a + " " + w.w }
@@ -23217,7 +23220,7 @@ function sRender() {
   const st = cur(), el = $("#sapp"); if (!el) return;
   if (!["ruta", "hoy", "aprender", "practicar", "progreso", "ajustes"].includes(SV.tab)) SV.tab = "ruta"; SV.alevel = SV.plevel = SV.rlevel = st.level;
   const name = (SV.profile && SV.profile.display_name) || st.name;
-  const head = `<header class="shead"><div class="avatar" style="width:40px;height:40px;font-size:16px;background:${avatarGrad(st.id)}">${esc(initials(name))}</div><div style="line-height:1.2"><b style="font-size:15px">${esc(name)}</b><div style="font-size:12.5px;color:var(--label2)">Nivel ${st.level}</div></div><span class="sp"></span>
+  const head = `<header class="shead"><div class="avatar" style="width:40px;height:40px;font-size:16px;background:${avatarGrad(st.id)}">${esc(initials(name))}</div><div style="line-height:1.2"><b style="font-size:15px">${esc(name)}</b><div style="font-size:12.5px;color:var(--label2)">${LANG_ES.charAt(0).toUpperCase() + LANG_ES.slice(1)} · Nivel ${lvName(st.level)}</div></div><span class="sp"></span>
     ${SV.sim ? `<button class="btn pri" data-s="out">${icon("x", 15)} Salir de la vista</button>` : `<button class="ibtn ${SV.tab === "ajustes" ? "on" : ""}" data-s="tab" data-v="ajustes" title="Ajustes" aria-label="Ajustes">${icon("ajustes", 20)}</button>`}</header>
    ${SV.sim ? `<div class="simbar">${icon("eye", 16)} Estás viendo la app como <b>${esc(st.name)}</b>, con sus datos reales. Puedes probar ejercicios: nada se guarda.</div>` : ""}`;
   const tabbar = `<nav class="tabbar">${TABS.map(([k, l, ic]) => `<button class="${SV.tab === k && !SV.view ? "on" : ""}" data-s="tab" data-v="${k}">${icon(ic, 22)}<span>${l}</span></button>`).join("")}</nav>`;
@@ -23250,19 +23253,19 @@ function tabAprender(st) {
   const reads = (D.readings || []).filter(r => r.lvl === L), lis = D.listening.filter(x => x.lvl === L && x.type === "text" && !x.id.startsWith("r-")); const dic = D.listening.filter(x => x.lvl === L && x.type === "diktat");
   const voc = CATALOG.filter(c => c.skill === "vocab" && c.lvl === L);
   return `<h1 class="stitle">Aprender</h1><p class="ssub">Explicaciones, ejemplos con audio y práctica de cada tema.</p>
-   <p class="ssub" style="margin-top:-6px">Nivel ${L} · asignado por tu docente</p>
-   <h2 class="sh2">Gramática ${L}</h2><div class="group">${topics.map(id => { const g = G[id]; return row(`data-s="vtopic" data-id="${id}"`, "gram", "var(--c-gram)", g.es, g.t, accPill(topicAcc("g:" + id)) + (isSeen(st, "g:" + id) ? `<span class="pill ok">${icon("check", 11)} en clase</span>` : "")); }).join("")}</div>
+   <p class="ssub" style="margin-top:-6px">Nivel ${lvName(L)} · asignado por tu docente</p>
+   <h2 class="sh2">Gramática ${lvName(L)}</h2><div class="group">${topics.map(id => { const g = G[id]; return row(`data-s="vtopic" data-id="${id}"`, "gram", "var(--c-gram)", g.es, g.t, accPill(topicAcc("g:" + id)) + (isSeen(st, "g:" + id) ? `<span class="pill ok">${icon("check", 11)} en clase</span>` : "")); }).join("")}</div>
    ${reads.length ? `<h2 class="sh2">Lecturas ${L}</h2><div class="group">${reads.map(r => row(`data-s="vread" data-id="${r.id}"`, "doc", "var(--c-lesen)", r.t, r.es + " · texto auténtico")).join("")}</div>` : ""}
    ${dic.length ? `<h2 class="sh2">Dictados ${L}</h2><div class="group">${dic.map(x => row(`data-s="game" data-gid="dictado" data-lv="${L}"`, "escucha", "var(--c-escucha)", x.t, x.text.length + " frases con audio · escribe lo que oyes")).join("")}</div>` : ""}
    ${lis.length ? `<h2 class="sh2">Escuchas ${L}</h2><div class="group">${lis.map(x => row(`data-s="vlisten" data-id="${x.id}"`, "escucha", "var(--c-escucha)", x.t, x.q.length + " preguntas")).join("")}</div>` : ""}
-   ${voc.length ? `<h2 class="sh2">Vocabulario ${L}</h2><div class="group">${voc.map(c => row(`data-s="cards" data-k="${c.k}"`, "vocab", "var(--c-vocab)", c.t, c.sub)).join("")}</div>` : ""}
+   ${voc.length ? `<h2 class="sh2">Vocabulario ${lvName(L)}</h2><div class="group">${voc.map(c => row(`data-s="cards" data-k="${c.k}"`, "vocab", "var(--c-vocab)", c.t, c.sub)).join("")}</div>` : ""}
    ${D.pronRules.length ? `<h2 class="sh2">Pronunciación</h2>` : ""}<div class="group" ${D.pronRules.length ? "" : 'style="display:none"'}>${D.pronRules.map(p => row(`data-s="vpron" data-id="${p.id}"`, "pron", "var(--c-pron)", p.t, p.ej.slice(0, 3).join(" · "))).join("")}</div>`;
 }
 function tabPracticar(st) {
   const seen = stuKeysSeen(st), lists = seen.filter(k => k.startsWith("m:v:") || k.startsWith("v:"));
-  const gIds = LANG !== "de" ? ["parejas", "completa", "ordena", "dictado", "sopa"] : ["artikel", "parejas", "completa", "ordena", "hoeren", "dictado"].concat(LV[st.level] <= 1 ? ["zahlen", "uhr"] : []).concat(["laute", "sopa"]);
+  const gIds = LANG === "zh" ? ["parejas", "completa", "ordena"] : LANG !== "de" ? ["parejas", "completa", "ordena", "dictado", "sopa"] : ["artikel", "parejas", "completa", "ordena", "hoeren", "dictado"].concat(LV[st.level] <= 1 ? ["zahlen", "uhr"] : []).concat(["laute", "sopa"]);
   return `<h1 class="stitle">Practicar</h1><p class="ssub">Simulacros de examen, práctica libre y juegos.</p>
-   ${examsFor(st.level).length ? `<h2 class="sh2">Simulacros de examen ${st.level}</h2>${examCards(st.level)}` : ""}
+   ${examsFor(st.level).length ? `<h2 class="sh2">Simulacros de examen ${lvName(st.level)}</h2>${examCards(st.level)}` : ""}
    <div class="group">
     <div class="row"><span class="lab"><b>Nivel</b><small>Asignado por tu docente</small></span><span class="pill">${SV.plevel}</span></div>
     <div class="row"><span class="lab"><b>Tema</b><small>Si no eliges, se mezclan los del nivel</small></span><select class="inp" style="width:auto;max-width:55%" id="ptopic"><option value="">Mezcla de temas</option>${(D.progression[SV.plevel] || []).map(id => `<option value="${id}" ${SV.ptopic === id ? "selected" : ""}>${esc(G[id].es)}</option>`).join("")}</select></div>
@@ -23287,9 +23290,9 @@ function detailView(st) {
   const v = SV.view, back = `<button class="btn plain" data-s="back" style="margin:-4px 0 8px -8px">${icon("left", 16)} Volver</button>`;
   if (v.type === "g") {
     const g = G[v.id], ex = (g.full || []).filter(Boolean).slice(0, 5), tip = D.tips[g.id];
-    return back + `<div class="kick-s">Gramática · ${g.lvl}</div><h1 class="stitle" style="font-size:30px">${esc(g.es)}</h1><p class="ssub">${esc(g.t)}</p>
+    return back + `<div class="kick-s">Gramática · ${lvName(g.lvl)}</div><h1 class="stitle" style="font-size:30px">${esc(g.es)}</h1><p class="ssub">${esc(g.t)}</p>
      <div class="card content" style="margin-bottom:14px"><p style="margin-top:0">${md(g.ex)}</p>${g.tab && g.tab.length ? partsHTML([{ t: "table", rows: g.tab, head: true }]) : ""}</div>
-     ${ex.length ? `<h2 class="sh2">Ejemplos</h2><div class="group">${ex.map(s => `<div class="row"><span class="lab">${esc(s)}</span>${audioBtn(s)}</div>`).join("")}</div>` : ""}
+     ${ex.length ? `<h2 class="sh2">Ejemplos</h2><div class="group">${ex.map(s => { const i = (g.full || []).indexOf(s), py = g.py && g.py[i]; return `<div class="row"><span class="lab">${esc(s)}${py ? `<small>${esc(py)}</small>` : ""}</span>${audioBtn(s)}</div>`; }).join("")}</div>` : ""}
      ${tip && tip.error ? `<div class="group" style="margin-top:14px"><div class="row"><span class="lab"><b>Cuidado</b><small>${esc(tip.error)}</small></span></div></div>` : ""}
      <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn pri lg" data-s="topic" data-k="g:${g.id}">${icon("play", 15)} Practicar este tema</button></div>`;
   }
@@ -23550,7 +23553,7 @@ function unitSentences(L, gid) {
   if (pool.length < 25) { const r = rng(key), ids = new Set(pool.map(x => x[0])), extra = shuffle(SENT.by[li].slice(), r).filter(x => !ids.has(x[0])).slice(0, 60); pool = pool.concat(extra); }
   pool.matched = matched; return (sentPool[key] = pool);
 }
-const tokens = s => s.replace(/[.,!?;:¿¡"„“«»]/g, " ").split(/\s+/).filter(Boolean);
+const tokens = s => s.replace(/[.,!?;:¿¡"„“«»，。？！、；：“”]/g, " ").split(/\s+/).filter(Boolean);
 const normS = s => tokens(s.normalize("NFC").toLowerCase().replace(/’/g, "'")).join(" ");
 function tilesItem(x, r, L, listen) {
   const ws = tokens(x[1]), same = SENT.by[Math.min(LV_IDX[L], 4)];
@@ -23563,7 +23566,7 @@ function tilesItem(x, r, L, listen) {
 function meaningItem(x, r, L, listen) {
   const same = SENT.by[Math.min(LV_IDX[L], 4)], n = tokens(x[1]).length;
   const cand = shuffle(same.filter(o => o[0] !== x[0] && Math.abs(tokens(o[1]).length - n) <= 2 && o[2] !== x[2]), r).slice(0, 2).map(o => o[2]);
-  return { key: "s:" + x[0], topic: listen ? "Escucha" : "Comprensión", kind: "mc", prompt: listen ? "¿Qué has oído?" : "¿Qué significa?", big: listen ? "" : x[1], answer: x[2], opts: shuffle([x[2]].concat(cand), r), audio: sAudio(x[0]), atext: x[1], listen: true, autoplay: listen, cred: x[4] };
+  return { key: "s:" + x[0], topic: listen ? "Escucha" : "Comprensión", kind: "mc", prompt: listen ? "¿Qué has oído?" : "¿Qué significa?", big: listen ? "" : x[1], hint: !listen && x[6] ? x[6] : "", answer: x[2], opts: shuffle([x[2]].concat(cand), r), audio: sAudio(x[0]), atext: x[1], listen: true, autoplay: listen, cred: x[4] };
 }
 function dictItem(x, r) {
   return { key: "s:" + x[0], topic: "Dictado", kind: "type", prompt: "Escucha y escribe la frase", answer: x[1], audio: sAudio(x[0]), atext: x[1], autoplay: true, dictation: true, cred: x[2] };
@@ -23634,7 +23637,7 @@ function lessonItems(L, u, n, seed) {
     nat().slice(0, 1).forEach(x => add(dictItem(x, r)));
     if (u > 0) add(...tag(buildPractice(L, units(L)[Math.floor(r() * u)].gid, 2), "gram"));
   }
-  const clean = out.filter(x => x && x.kind && (x.kind !== "mc" || (x.opts && x.opts.length >= 2)));
+  const clean = out.filter(x => x && x.kind && (x.kind !== "mc" || (x.opts && x.opts.length >= 2)) && !(LANG === "zh" && x.kind === "type"));
   const fixed = clean.filter(x => x.kind === "match" && x.v !== "mitades"), rest = spread(clean.filter(x => !fixed.includes(x)), r);
   return fixed.concat(rest).slice(0, 12);
 }
@@ -23717,8 +23720,8 @@ function pathBind(it) {
       if (it.rec) { it.rec.stop(); return; }
       const rec = it.rec = new SR(); let got = false; const guard = setTimeout(() => { if (!got) { try { rec.abort(); } catch (e) { } it.rec = null; if (!RS.answered && $("#spOut")) self(); } }, 8000); rec.lang = LOCALE; rec.interimResults = false; rec.maxAlternatives = 3;
       $("#spRec").classList.add("rec"); $("#spOut").textContent = "Te escucho…";
-      rec.onresult = e => { got = true; clearTimeout(guard); it.rec = null; if (RS.answered) return; const alts = [...e.results[0]].map(a => a.transcript), want = tokens(normS(it.answer));
-        const best = alts.map(t => { const got = new Set(tokens(normS(t))); return [t, want.filter(w => got.has(w)).length / want.length]; }).sort((a, b) => b[1] - a[1])[0];
+      rec.onresult = e => { got = true; clearTimeout(guard); it.rec = null; if (RS.answered) return; const alts = [...e.results[0]].map(a => a.transcript), want = LANG === "zh" ? [...it.answer.replace(/[\s，。？！、]/g, "")] : tokens(normS(it.answer));
+        const best = alts.map(t => { const got = new Set(LANG === "zh" ? [...t] : tokens(normS(t))); return [t, want.filter(w => got.has(w)).length / want.length]; }).sort((a, b) => b[1] - a[1])[0];
         $("#spOut").innerHTML = `«${esc(best[0])}»`; rsDone(best[1] >= 0.75, best[1] >= 0.75 && best[1] < 1 ? "Casi perfecto" : null, true);
         $("#rsFb").className = "fb " + (best[1] >= 0.75 ? "ok" : "no"); $("#rsFb").textContent = best[1] >= 0.75 ? L10N.good : "Escúchalo otra vez e inténtalo en la próxima"; };
       rec.onerror = () => { clearTimeout(guard); it.rec = null; if ($("#spRec")) $("#spRec").classList.remove("rec"); if (!RS.answered) self(); };
@@ -24048,7 +24051,9 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-exam
 
 /* ===== Diccionario emergente: toca una palabra alemana y ves género y significado sin salir del ejercicio ===== */
 
-let DICT = null, DICT_P = null;
+let DICT = null, DICT_P = null, DICT_CTX = null;
+// En chino no hay espacios: se busca la palabra más larga del diccionario que contiene el carácter tocado
+function zhPick(run, pos) { if (!DICT) return run; for (let len = Math.min(4, run.length); len >= 1; len--) for (let s = Math.max(0, pos - len + 1); s <= Math.min(pos, run.length - len); s++) { const c = run.slice(s, s + len); if (DICT.m[c]) return c; } return run.slice(pos, pos + 1) || run; }
 function loadDict() { if (DICT) return Promise.resolve(DICT); if (!DICT_P) DICT_P = (window.__loadDict ? window.__loadDict(LANG) : Promise.resolve(null)).then(x => (DICT = x)).catch(() => (DICT_P = null)); return DICT_P; }
 const ART_OF = { m: "der", f: "die", n: "das" }, POS_ES = { noun: "sustantivo", verb: "verbo", adj: "adjetivo", adv: "adverbio", prep: "preposición", pron: "pronombre", conj: "conjunción", num: "número", intj: "interjección", det: "artículo", article: "artículo", particle: "partícula", phrase: "expresión", contraction: "contracción", name: "nombre propio" };
 function lookupWord(w) {
@@ -24061,9 +24066,10 @@ function wordAt(x, y) {
   if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (!p) return null; node = p.offsetNode; off = p.offset; }
   else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (!r) return null; node = r.startContainer; off = r.startOffset; }
   if (!node || node.nodeType !== 3) return null;
-  const t = node.textContent, isW = c => /[A-Za-zÄÖÜäöüß'-]/.test(c);
+  const t = node.textContent, isW = c => LANG === "zh" ? /[\u4e00-\u9fff]/.test(c) : /[A-Za-zÄÖÜäöüß'-]/.test(c);
   let a = off, b = off; while (a > 0 && isW(t[a - 1])) a--; while (b < t.length && isW(t[b])) b++;
-  const w = t.slice(a, b).replace(/^-+|-+$/g, ""); return w.length > 1 ? w : null;
+  const w = t.slice(a, b).replace(/^-+|-+$/g, ""); DICT_CTX = { run: w, pos: off - a };
+  return w.length > (LANG === "zh" ? 0 : 1) ? w : null;
 }
 function closeDictPop() { const p = document.getElementById("dictpop"); if (p) p.remove(); }
 async function showDict(word, x, y) {
@@ -24072,13 +24078,14 @@ async function showDict(word, x, y) {
   document.body.appendChild(pop); placePop(pop, x, y);
   await loadDict();
   if (!document.body.contains(pop)) return;
+  if (LANG === "zh" && DICT_CTX && DICT_CTX.run === word) word = zhPick(word, Math.max(0, Math.min(DICT_CTX.pos, word.length - 1)));
   const hits = lookupWord(word);
   if (!hits.length) { pop.innerHTML = `<div class="dp-w">${esc(word)}</div><div class="dp-m">No está en el diccionario${/[áéíóúñ¿¡]/i.test(word) ? " (parece español)" : ""}.</div>`; placePop(pop, x, y); return; }
-  pop.innerHTML = hits.map(([lemma, pos, g, es], i) => { const art = pos === "noun" && g.length === 1 ? ART_OF[g] : "", head = (art ? art + " " : "") + lemma;
+  pop.innerHTML = hits.map(([lemma, pos, g, es], i) => { const art = LANG === "de" && pos === "noun" && g.length === 1 ? ART_OF[g] : "", head = (art ? art + " " : "") + lemma;
     return `<div class="dp-e">${i === 0 && lemma.toLowerCase() !== word.toLowerCase() ? `<div class="dp-f">«${esc(word)}» es una forma de</div>` : ""}
       <div class="dp-w">${art ? `<span class="dp-a g-${g}">${art}</span> ` : ""}${esc(lemma)} ${audioBtn(head, { text: head })}</div>
-      <div class="dp-p">${esc(POS_ES[pos] || pos || "")}${g && pos === "noun" ? " · " + { m: "masculino", f: "femenino", n: "neutro" }[g[0]] + (g.length > 1 ? " (varía)" : "") : ""}</div>
-      <div class="dp-m">${esc(es)}</div></div>`; }).join("") + `<div class="dp-src">Vocabulario propio y Wiktionary (CC BY-SA)</div>`;
+      <div class="dp-p">${LANG === "zh" ? esc(g) + " · " : ""}${esc(POS_ES[pos] || pos || "")}${LANG === "de" && g && pos === "noun" ? " · " + { m: "masculino", f: "femenino", n: "neutro" }[g[0]] + (g.length > 1 ? " (varía)" : "") : ""}</div>
+      <div class="dp-m">${esc(es || "(sin traducción en el diccionario)")}</div></div>`; }).join("") + `<div class="dp-src">Vocabulario propio y Wiktionary (CC BY-SA)</div>`;
   placePop(pop, x, y);
 }
 function placePop(pop, x, y) {
